@@ -17,7 +17,7 @@ from torch.utils.data import TensorDataset, DataLoader
 LOGS_DIR = "logs"
 MODEL_PATH = "flip_model.pth"
 
-EPOCHS = 1000
+EPOCHS = 30
 BATCH_SIZE = 64
 LEARNING_RATE = 0.001
 
