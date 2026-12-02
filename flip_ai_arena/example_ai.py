@@ -4,12 +4,12 @@ import torch
 import torch.nn as nn
 
 
-NAME = "Flip Neural Network - Tactical"
+NAME = "Magnat lvl. 100"
 
 BOARD_SIZE = 10
 WIN_LENGTH = 5
 INPUT_SIZE = 102
-OUTPUT_SIZE = 100
+OUTPUT_SIZE = 200
 MAX_FLIPS = 3
 
 MODEL_PATH = os.path.join(
@@ -56,7 +56,20 @@ if checkpoint.get("input_size") != INPUT_SIZE:
 if checkpoint.get("board_size") != BOARD_SIZE:
     raise ValueError("Nesouhlasí board_size modelu!")
 
-model.load_state_dict(checkpoint["model_state_dict"])
+old_state = checkpoint["model_state_dict"]
+if old_state["network.4.weight"].shape[0] == 100:
+    # Zpětná kompatibilita se starým modelem: zachováme naučené place výstupy.
+    new_state = model.state_dict()
+    for key in ("network.0.weight", "network.0.bias",
+                "network.2.weight", "network.2.bias"):
+        new_state[key] = old_state[key]
+    new_state["network.4.weight"][:100] = old_state["network.4.weight"]
+    new_state["network.4.bias"][:100] = old_state["network.4.bias"]
+    new_state["network.4.weight"][100:] = 0
+    new_state["network.4.bias"][100:] = -5.0
+    model.load_state_dict(new_state)
+else:
+    model.load_state_dict(old_state)
 model.eval()
 
 
@@ -209,173 +222,73 @@ def opponent_can_win_next(board, opponent, opponent_flips):
 
 def neural_scores(board, player, my_flips, opponent_flips):
     state = encode_state(board, player, my_flips, opponent_flips)
-
-    x = torch.tensor(
-        [state],
-        dtype=torch.float32,
-        device=DEVICE
-    )
-
+    x = torch.tensor([state], dtype=torch.float32, device=DEVICE)
     with torch.no_grad():
         return model(x)[0].detach().cpu().tolist()
 
 
 def window_score(board, player):
-    """
-    Jednoduché poziční hodnocení pro případ, kdy je nutné použít FLIP.
-    Oceňuje vlastní kameny v možných pětičlenných řadách a penalizuje
-    řady, ve kterých už má kameny soupeř.
-    """
+    """Poziční hodnocení pro případ, kdy síť nemá použitelný výstup."""
     opponent = other(player)
     score = 0
-
-    # Váhy pro 1 až 5 vlastních kamenů v čistém okně.
     weights = (0, 1, 8, 60, 500, 100000)
-
-    directions = (
-        (1, 0),
-        (0, 1),
-        (1, 1),
-        (1, -1)
-    )
-
     for row in range(BOARD_SIZE):
         for col in range(BOARD_SIZE):
-            for dr, dc in directions:
-                end_row = row + (WIN_LENGTH - 1) * dr
-                end_col = col + (WIN_LENGTH - 1) * dc
-
-                if not (
-                    0 <= end_row < BOARD_SIZE
-                    and 0 <= end_col < BOARD_SIZE
-                ):
+            for dr, dc in ((1, 0), (0, 1), (1, 1), (1, -1)):
+                er = row + (WIN_LENGTH - 1) * dr
+                ec = col + (WIN_LENGTH - 1) * dc
+                if not (0 <= er < BOARD_SIZE and 0 <= ec < BOARD_SIZE):
                     continue
-
-                cells = [
-                    board[row + i * dr][col + i * dc]
-                    for i in range(WIN_LENGTH)
-                ]
-
-                own_count = cells.count(player)
-                enemy_count = cells.count(opponent)
-
+                cells = [board[row+i*dr][col+i*dc] for i in range(WIN_LENGTH)]
+                own_count, enemy_count = cells.count(player), cells.count(opponent)
                 if enemy_count == 0:
                     score += weights[own_count]
-
                 if own_count == 0:
                     score -= weights[enemy_count] * 1.15
-
     return score
 
 
-def choose_best_flip(board, player, flips_left, opponent_flips, actions):
-    """Vybere nejlepší bezpečný FLIP podle pozičního hodnocení."""
-    best_action = None
-    best_score = float("-inf")
-    opponent = other(player)
-
-    for action in actions:
-        new_board = simulate_action(board, player, action)
-
-        if opponent_can_win_next(new_board, opponent, opponent_flips):
-            continue
-
-        score = window_score(new_board, player)
-
-        if score > best_score:
-            best_score = score
-            best_action = action
-
-    return best_action
-
-
 def next_move(board, my_color, my_flips, opponent_flips):
-    """
-    Rozhraní očekávané FLIP arénou:
-    vrací tuple ("place"/"flip", row, col).
-    """
-
+    """Arénové rozhraní: vrací ('place'/'flip', row, col)."""
     if my_color not in ("R", "B"):
         raise ValueError(f"Neznámá barva hráče: {my_color}")
-
-    if len(board) != BOARD_SIZE:
-        raise ValueError("Herní deska nemá správnou výšku.")
+    if len(board) != BOARD_SIZE or any(len(row) != BOARD_SIZE for row in board):
+        raise ValueError("Herní deska nemá správný rozměr 10x10.")
 
     opponent = other(my_color)
     actions = legal_actions(board, my_color, my_flips)
-
     if not actions:
         raise ValueError("Neexistuje žádný legální tah.")
 
-    # 1. Pokud můžeme okamžitě vyhrát položením nebo FLIPem, uděláme to.
-    action = winning_action(board, my_color, my_flips)
-    if action is not None:
-        return action
+    # Okamžitou výhru nikdy nepřenecháváme neuronové síti.
+    win = winning_action(board, my_color, my_flips)
+    if win is not None:
+        return win
 
-    # 2. Rozdělíme legální tahy na položení a FLIPy.
-    place_actions = [
-        action for action in actions if action[0] == "place"
-    ]
-    flip_actions = [
-        action for action in actions if action[0] == "flip"
-    ]
+    # Bez aktuální soupeřovy výhružky není nutné simulovat každý tah.
+    # Náš place/flip soupeřovy kameny nepřidává, takže novou okamžitou
+    # výhru soupeři nevytvoří.
+    if opponent_can_win_next(board, opponent, opponent_flips):
+        safe = []
+        for action in actions:
+            new_board = simulate_action(board, my_color, action)
+            if not opponent_can_win_next(new_board, opponent, opponent_flips):
+                safe.append(action)
+        candidates = safe if safe else actions
+    else:
+        candidates = actions
 
-    # 3. Zkusíme najít tah, po kterém soupeř nemůže hned vyhrát.
-    safe_places = []
+    scores = neural_scores(board, my_color, my_flips, opponent_flips)
+    def action_score(action):
+        kind, row, col = action
+        index = row * BOARD_SIZE + col + (100 if kind == "flip" else 0)
+        return scores[index]
 
-    for action in place_actions:
-        new_board = simulate_action(board, my_color, action)
-
-        if not opponent_can_win_next(
-            new_board, opponent, opponent_flips
-        ):
-            safe_places.append(action)
-
-    # 4. Pokud existuje bezpečné položení, vybereme z něj nejlepší
-    #    podle neuronové sítě.
-    if safe_places:
-        scores = neural_scores(
-            board, my_color, my_flips, opponent_flips
+    # Pokud jsou výstupy poškozené/nerozhodné, poziční skóre poslouží jako tie-break.
+    return max(
+        candidates,
+        key=lambda action: (
+            action_score(action),
+            window_score(simulate_action(board, my_color, action), my_color)
         )
-
-        return max(
-            safe_places,
-            key=lambda action: scores[action[1] * BOARD_SIZE + action[2]]
-        )
-
-    # 5. Pokud bezpečné položení neexistuje, zkusíme odvrátit prohru
-    #    pomocí FLIPu (například převrátit jeden ze soupeřových čtyř kamenů).
-    best_flip = choose_best_flip(
-        board,
-        my_color,
-        my_flips,
-        opponent_flips,
-        flip_actions
     )
-
-    if best_flip is not None:
-        return best_flip
-
-    # 6. Pokud nelze hrozbu úplně odvrátit, vybereme nejlepší dostupný
-    #    tah podle sítě. Tohle je nouzová varianta.
-    if place_actions:
-        scores = neural_scores(
-            board, my_color, my_flips, opponent_flips
-        )
-
-        return max(
-            place_actions,
-            key=lambda action: scores[action[1] * BOARD_SIZE + action[2]]
-        )
-
-    # Poslední možnost: FLIP, který nejlépe zlepší naši pozici.
-    if flip_actions:
-        return max(
-            flip_actions,
-            key=lambda action: window_score(
-                simulate_action(board, my_color, action),
-                my_color
-            )
-        )
-
-    raise ValueError("AI nedokázala najít legální tah.")
