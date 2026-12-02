@@ -1,0 +1,7 @@
+game_id,mode,red_agent,blue_agent,winner,winner_agent,reason,moves,duration_s,file
+2,ava,Magnat lvl. 100,Jarvis v4,R,Magnat lvl. 100,five,21,35.098,game_0002.jsonl
+3,ava,Jarvis v4,Magnat lvl. 100,R,Jarvis v4,five,25,5.708,game_0003.jsonl
+4,ava,Magnat lvl. 100,Jarvis v4,B,Jarvis v4,five,50,10.429,game_0004.jsonl
+5,ava,Jarvis v4,Magnat lvl. 100,R,Jarvis v4,five,25,5.354,game_0005.jsonl
+6,ava,Magnat lvl. 100,Jarvis v4,B,Jarvis v4,five,28,6.13,game_0006.jsonl
+7,ava,Jarvis v4,Magnat lvl. 100,,,aborted,15,3.621,game_0007.jsonl

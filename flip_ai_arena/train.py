@@ -27,13 +27,13 @@ MAX_FLIPS = 3
 # Trénování
 EPOCHS = 100
 BATCH_SIZE = 64
-LEARNING_RATE = 0.0005
+LEARNING_RATE = 0.0003
 EARLY_STOPPING = 15
 
 # Self-play: počet partií AI proti AI při každém trénování.
 # Pro první test můžeš dát třeba 20, později 100–300.
-SELF_PLAY_GAMES = 100
-SELF_PLAY_EXPLORATION = 0.15
+SELF_PLAY_GAMES = 300
+SELF_PLAY_EXPLORATION = 0.20
 
 # Turnaj kandidáta proti současnému šampionovi.
 TOURNAMENT_GAMES = 200
@@ -618,7 +618,7 @@ def generate_self_play(model, number_of_games):
 
 def split_games(games):
     game_ids = list(games.keys())
-    random.shuffle(game_ids)
+    random.Random(SEED).shuffle(game_ids)
 
     count = len(game_ids)
 
@@ -804,6 +804,7 @@ def train_model(model, train_loader, val_loader):
 # TURNAJ: KANDIDAT PROTI SOUCASNEMU SAMPIONOVI
 # Skutečná hra včetně FLIPů.
 # ============================================================
+
 
 def play_tournament_game(old_model, new_model, new_is_red, game_seed):
     board = [["."] * BOARD_SIZE for _ in range(BOARD_SIZE)]

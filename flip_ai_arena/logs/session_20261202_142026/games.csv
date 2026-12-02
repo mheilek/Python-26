@@ -1,0 +1,15 @@
+game_id,mode,red_agent,blue_agent,winner,winner_agent,reason,moves,duration_s,file
+1,hva,human,Magnat lvl. 100,B,Magnat lvl. 100,five,18,22.798,game_0001.jsonl
+2,hva,human,Magnat lvl. 100,B,Magnat lvl. 100,five,28,40.065,game_0002.jsonl
+3,ava,Magnat lvl. 100,Jarvis v4,R,Magnat lvl. 100,five,37,17.827,game_0003.jsonl
+4,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,30,4.649,game_0004.jsonl
+5,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,18,2.478,game_0005.jsonl
+6,ava,chatgpt,Magnat lvl. 100,R,chatgpt,five,19,2.487,game_0006.jsonl
+7,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,20,2.749,game_0007.jsonl
+8,ava,chatgpt,Magnat lvl. 100,R,chatgpt,five,21,2.689,game_0008.jsonl
+9,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,18,2.393,game_0009.jsonl
+10,ava,chatgpt,Magnat lvl. 100,R,chatgpt,five,23,3.047,game_0010.jsonl
+11,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,18,2.453,game_0011.jsonl
+12,ava,chatgpt,Magnat lvl. 100,R,chatgpt,five,19,2.38,game_0012.jsonl
+13,ava,Magnat lvl. 100,chatgpt,B,chatgpt,five,18,2.461,game_0013.jsonl
+14,ava,chatgpt,Magnat lvl. 100,R,chatgpt,five,17,2.332,game_0014.jsonl

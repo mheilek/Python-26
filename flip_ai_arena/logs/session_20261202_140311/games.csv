@@ -1,0 +1,12 @@
+game_id,mode,red_agent,blue_agent,winner,winner_agent,reason,moves,duration_s,file
+1,hva,human,Magnat lvl. 100,B,Magnat lvl. 100,five,20,30.382,game_0001.jsonl
+2,hva,human,Magnat lvl. 100,R,human,five,15,17.04,game_0002.jsonl
+3,hva,human,Magnat lvl. 100,R,human,five,15,10.328,game_0003.jsonl
+4,hva,human,Magnat lvl. 100,R,human,five,15,12.84,game_0004.jsonl
+5,hva,human,Magnat lvl. 100,R,human,five,15,12.936,game_0005.jsonl
+6,hva,human,Magnat lvl. 100,R,human,five,15,12.584,game_0006.jsonl
+7,hva,human,Magnat lvl. 100,R,human,five,15,13.521,game_0007.jsonl
+8,hva,human,Magnat lvl. 100,R,human,five,15,12.473,game_0008.jsonl
+9,hva,human,Magnat lvl. 100,R,human,five,15,12.073,game_0009.jsonl
+10,hva,human,Magnat lvl. 100,R,human,five,15,14.581,game_0010.jsonl
+11,hva,human,Magnat lvl. 100,B,Magnat lvl. 100,five,14,8.82,game_0011.jsonl
